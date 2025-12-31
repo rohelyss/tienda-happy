@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Chic Store</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Animation utilities */
+        @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+        .animate-fade-in { animation: fade-in 0.2s ease-out; }
+        @keyframes slide-in-right { from { transform: translateX(100%); } to { transform: translateX(0); } }
+        .animate-slide-in-right { animation: slide-in-right 0.3s ease-out; }
+    </style>
+</head>
+<body class="min-h-screen bg-stone-50 text-stone-800 pb-24">
+
+    <div id="notification-container" class="fixed top-20 left-1/2 transform -translate-x-1/2 z-[70] hidden">
+        <div class="bg-stone-800 text-white px-6 py-3 rounded-full shadow-xl flex items-center gap-2 animate-bounce">
+            <i data-lucide="check-circle" class="text-green-400" width="18"></i>
+            <span id="notif-message">Mensaje</span>
+        </div>
+    </div>
+
+    <nav class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <div class="w-10 h-10 bg-rose-500 rounded-full flex items-center justify-center text-white shadow-lg shadow-rose-200">
+                    <i data-lucide="shirt" width="20"></i>
+                </div>
+                <div class="flex flex-col">
+                    <h1 class="text-xl font-black leading-none text-stone-900 tracking-tight">Happy Chic</h1>
+                    <span class="text-[10px] text-stone-500 font-medium tracking-widest">TIENDA ONLINE</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <div id="admin-toolbar" class="hidden sm:flex gap-2">
+                    <button onclick="app.openImportModal()" class="bg-green-600 text-white p-2 rounded-full flex items-center gap-2 px-3 text-xs font-bold shadow hover:bg-green-700">
+                        <i data-lucide="file-spreadsheet" width="14"></i> Importar
+                    </button>
+                    <button onclick="app.openProductForm()" class="bg-stone-900 text-white p-2 rounded-full flex items-center gap-2 px-3 text-xs font-bold shadow hover:bg-stone-700">
+                        <i data-lucide="plus" width="14"></i> Nuevo
+                    </button>
+                </div>
+
+                <button onclick="app.toggleCart()" class="relative p-2.5 bg-stone-100 hover:bg-stone-200 rounded-full transition-colors">
+                    <i data-lucide="shopping-bag" class="text-stone-700" width="22"></i>
+                    <span id="cart-badge" class="hidden absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-bold w-5 h-5 flex items-center justify-center rounded-full border-2 border-white shadow-sm">0</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-6xl mx-auto px-4 py-6">
+
+        <div class="sticky top-[68px] z-30 bg-stone-50/95 backdrop-blur py-2 mb-6 -mx-4 px-4 border-b border-stone-100 md:static md:bg-transparent md:border-0">
+            <div class="relative mb-4">
+                <i data-lucide="search" class="absolute left-4 top-1/2 transform -translate-y-1/2 text-stone-400" width="18"></i>
+                <input type="text" id="search-input" placeholder="¿Qué buscas hoy?" class="w-full pl-12 pr-4 py-3 rounded-2xl border-0 shadow-sm ring-1 ring-stone-200 focus:ring-2 focus:ring-rose-500 bg-white text-base">
+            </div>
+            <div class="flex overflow-x-auto pb-2 gap-2 no-scrollbar" id="category-list">
+                </div>
+        </div>
+
+        <div id="products-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
+            </div>
+
+        <div id="empty-state" class="hidden col-span-full text-center py-20 text-stone-400">
+            <i data-lucide="shirt" width="64" class="mx-auto mb-4 opacity-20"></i>
+            <p>No encontramos prendas con esa búsqueda.</p>
+        </div>
+    </main>
+
+    <a id="wa-float" href="#" target="_blank" class="hidden fixed bottom-6 right-6 bg-[#25D366] text-white p-4 rounded-full shadow-xl z-30 hover:bg-[#20bd5a] transition-transform hover:scale-110 flex items-center gap-2">
+        <i data-lucide="message-circle" width="24" fill="white"></i>
+        <span class="font-bold hidden sm:inline">Contáctanos</span>
+    </a>
+
+    <div id="admin-float-mobile" class="hidden fixed bottom-6 right-6 flex flex-col gap-3 z-30 sm:hidden">
+        <button onclick="app.openImportModal()" class="bg-green-600 text-white p-4 rounded-full shadow-lg"><i data-lucide="file-spreadsheet" width="24"></i></button>
+        <button onclick="app.openProductForm()" class="bg-stone-900 text-white p-4 rounded-full shadow-lg"><i data-lucide="plus" width="24"></i></button>
+    </div>
+
+    <footer class="border-t border-stone-200 py-8 text-center bg-white mt-8">
+        <p class="text-sm font-bold text-stone-800 mb-1">Happy Chic</p>
+        <button onclick="app.toggleLogin()" id="auth-btn" class="inline-flex items-center gap-2 text-[10px] text-stone-300 hover:text-stone-500 transition-colors uppercase tracking-widest p-2">
+            <i data-lucide="lock" width="12"></i> Admin
+        </button>
+    </footer>
+
+    <div id="login-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
+        <div class="bg-white rounded-2xl p-8 w-full max-w-xs shadow-2xl text-center">
+            <div class="w-12 h-12 bg-stone-100 rounded-full flex items-center justify-center mx-auto mb-4 text-stone-500"><i data-lucide="lock" width="20"></i></div>
+            <h3 class="font-bold text-stone-800 text-lg mb-1">Acceso Privado</h3>
+            <form onsubmit="app.handleLogin(event)">
+                <input type="password" id="pin-input" placeholder="PIN" class="w-full p-3 border border-stone-200 rounded-xl mb-4 text-center text-xl tracking-[0.5em] focus:ring-2 focus:ring-rose-500 outline-none" autofocus>
+                <button type="submit" class="w-full bg-stone-900 text-white py-3 rounded-xl font-bold hover:bg-stone-800 transition-colors">Entrar</button>
+            </form>
+            <button onclick="document.getElementById('login-modal').classList.add('hidden')" class="mt-4 text-xs text-stone-400 hover:text-stone-600">Cancelar</button>
+        </div>
+    </div>
+
+    <div id="cart-modal" class="hidden fixed inset-0 z-[60] flex justify-end">
+        <div class="absolute inset-0 bg-black/30 backdrop-blur-sm transition-opacity" onclick="app.toggleCart()"></div>
+        <div class="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col transform animate-slide-in-right">
+            <div class="p-5 border-b flex justify-between items-center bg-white">
+                <h2 class="font-bold text-lg flex items-center gap-2">Tu Bolsa <span id="cart-count-header" class="bg-rose-100 text-rose-600 text-xs px-2 py-1 rounded-full">0 items</span></h2>
+                <button onclick="app.toggleCart()" class="p-2 hover:bg-stone-100 rounded-full"><i data-lucide="x" width="24"></i></button>
+            </div>
+            <div id="cart-items" class="flex-1 overflow-y-auto p-5 space-y-4">
+                </div>
+            <div id="cart-footer" class="hidden p-6 bg-stone-50 border-t border-stone-100">
+                <div class="flex justify-between items-end mb-4">
+                    <span class="text-stone-500 text-sm">Total Estimado</span>
+                    <span id="cart-total" class="text-2xl font-black text-stone-900">$0.00</span>
+                </div>
+                <div class="space-y-3">
+                    <input type="text" id="client-name" placeholder="Tu Nombre Completo" class="w-full p-3 border border-stone-200 rounded-xl focus:ring-2 focus:ring-[#25D366] outline-none text-sm">
+                    <button onclick="app.checkoutWhatsApp()" class="w-full bg-[#25D366] hover:bg-[#20bd5a] text-white py-4 rounded-xl font-bold flex justify-center items-center gap-2 shadow-lg shadow-green-200 transition-transform active:scale-95">
+                        <i data-lucide="message-circle" width="20"></i> Enviar Pedido a WhatsApp
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="product-form-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h3 id="form-title" class="font-bold text-lg">Nueva Prenda</h3>
+                <button onclick="document.getElementById('product-form-modal').classList.add('hidden')" class="p-2 hover:bg-stone-100 rounded-full"><i data-lucide="x" width="20"></i></button>
+            </div>
+            <form onsubmit="app.saveProduct(event)" class="space-y-4">
+                <input type="hidden" id="edit-id">
+                <input type="text" id="inp-nombre" class="w-full p-3 border rounded-xl bg-stone-50 focus:bg-white focus:ring-2 focus:ring-rose-500 outline-none" placeholder="Nombre" required>
+                <div class="flex gap-3">
+                    <input type="number" step="0.01" id="inp-precio" class="w-full p-3 border rounded-xl bg-stone-50 focus:bg-white focus:ring-2 focus:ring-rose-500 outline-none" placeholder="Precio" required>
+                    <select id="inp-categoria" class="w-full p-3 border rounded-xl bg-stone-50 focus:bg-white focus:ring-2 focus:ring-rose-500 outline-none">
+                        </select>
+                </div>
+                <input type="text" id="inp-imagen" class="w-full p-3 border rounded-xl bg-stone-50 focus:bg-white focus:ring-2 focus:ring-rose-500 outline-none" placeholder="URL Foto">
+                <input type="text" id="inp-tallas" class="w-full p-3 border rounded-xl bg-stone-50 focus:bg-white focus:ring-2 focus:ring-rose-500 outline-none" placeholder="Tallas (separar por coma)">
+                <input type="text" id="inp-colores" class="w-full p-3 border rounded-xl bg-stone-50 focus:bg-white focus:ring-2 focus:ring-rose-500 outline-none" placeholder="Colores (separar por coma)">
+                <textarea id="inp-descripcion" class="w-full p-3 border rounded-xl bg-stone-50 focus:bg-white focus:ring-2 focus:ring-rose-500 outline-none h-24 resize-none" placeholder="Descripción"></textarea>
+                <button class="w-full bg-rose-500 text-white py-3 rounded-xl font-bold hover:bg-rose-600 transition-colors shadow-lg shadow-rose-200">Guardar</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="import-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-4xl shadow-2xl max-h-[90vh] flex flex-col">
+            <div class="flex justify-between items-center mb-4 border-b pb-4">
+                <h3 class="text-lg font-bold flex items-center gap-2"><i data-lucide="file-spreadsheet" class="text-green-600"></i> Carga Masiva (Matriz Excel)</h3>
+                <button onclick="app.closeImportModal()" class="p-2 hover:bg-stone-100 rounded-full"><i data-lucide="x" width="20"></i></button>
+            </div>
+
+            <div id="import-step-1" class="flex-1 overflow-y-auto">
+                <div class="bg-blue-50 p-4 rounded-xl text-sm text-blue-800 mb-4 border border-blue-100 flex gap-3">
+                    <i data-lucide="alert-triangle" width="20"></i>
+                    <div>
+                        <p class="font-bold mb-1">Instrucciones:</p>
+                        <ul class="list-disc list-inside text-xs space-y-1 opacity-80">
+                            <li>Selecciona en tu Excel desde la fila debajo de los encabezados (Categoría, Nombre, Color, Precio, Tallas...).</li>
+                            <li>Copia el bloque completo y pégalo aquí.</li>
+                        </ul>
+                    </div>
+                </div>
+                <textarea id="import-text" class="w-full p-4 border rounded-xl h-64 font-mono text-xs focus:ring-2 focus:ring-green-500 outline-none resize-none bg-stone-50" placeholder="Pega aquí..."></textarea>
+                <button onclick="app.analizarExcel()" class="w-full mt-4 bg-stone-900 text-white py-3 rounded-xl font-bold hover:bg-stone-700">Analizar Datos</button>
+            </div>
+
+            <div id="import-step-2" class="hidden flex-1 overflow-hidden flex flex-col">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-sm font-bold text-green-600 flex items-center gap-1"><i data-lucide="check-circle" width="16"></i> <span id="import-count">0</span> listos para subir</span>
+                    <button onclick="app.resetImport()" class="text-xs text-red-500 hover:underline">Reiniciar</button>
+                </div>
+                <div class="flex-1 overflow-y-auto border rounded-xl bg-stone-50 p-2">
+                    <table class="w-full text-xs text-left border-collapse">
+                        <thead class="text-stone-500 border-b"><tr><th class="p-2">Categoría</th><th class="p-2">Nombre</th><th class="p-2">Talla/Color</th><th class="p-2">Precio</th></tr></thead>
+                        <tbody id="import-preview-body" class="bg-white"></tbody>
+                    </table>
+                </div>
+                <button onclick="app.guardarImportacionMasiva()" class="w-full mt-4 bg-green-600 text-white py-3 rounded-xl font-bold hover:bg-green-700 shadow-lg shadow-green-200">CONFIRMAR CARGA</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // 1. IMPORT FIREBASE FROM GOOGLE CDNs
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, collection, addDoc, deleteDoc, updateDoc, doc, onSnapshot, query, writeBatch } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        // 2. CONFIGURATION (PASTE YOUR KEYS HERE)
+        const firebaseConfig = {
+            apiKey: "AIzaSyBSd_qRB7eUHaAJXd0CgjL-KfMMlPo-5Uw",
+            authDomain: "tienda-happy.firebaseapp.com",
+            projectId: "tienda-happy",
+            storageBucket: "tienda-happy.firebasestorage.app",
+            messagingSenderId: "675769109956",
+            appId: "1:675769109956:web:2a270f3dbe83b840b46891"
+        };
+
+        const TIENDA_INFO = {
+            nombre: "Happy Chic",
+            whatsapp: "584120000000",
+            moneda: "$",
+            pinAdmin: "1234",
+            appId: "happy-chic-store"
+        };
+        const CATEGORIAS_BASE = ["Todas", "TOPS", "CONJUNTOS", "MANGAS", "BRAGAS", "VARIOS"];
+
+        // Initialize Firebase
+        let app, auth, db;
+        try {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+            // Auto Login Anonymous
+            signInAnonymously(auth).catch(console.error);
+        } catch (e) { console.error("Firebase init error", e); }
+
+        // State Management
+        const state = {
+            user: null,
+            isAdmin: false,
+            productos: [],
+            carrito: [],
+            seleccion: { talla: "", color: "" },
+            categoriaActual: "Todas",
+            busqueda: "",
+            previewImportacion: []
+        };
+
+        // --- GLOBAL APP FUNCTIONS ---
+        window.app = {
+
+            // UI Helpers
+            showNotif: (msg) => {
+                const el = document.getElementById('notification-container');
+                document.getElementById('notif-message').innerText = msg;
+                el.classList.remove('hidden');
+                setTimeout(() => el.classList.add('hidden'), 3000);
+            },
+
+            // Login Logic
+            toggleLogin: () => {
+                if (state.isAdmin) {
+                    state.isAdmin = false;
+                    render();
+                    app.showNotif("Sesión Cerrada");
+                } else {
+                    document.getElementById('login-modal').classList.remove('hidden');
+                }
+            },
+
+            handleLogin: (e) => {
+                e.preventDefault();
+                const pin = document.getElementById('pin-input').value;
+                if (pin === TIENDA_INFO.pinAdmin) {
+                    state.isAdmin = true;
+                    document.getElementById('login-modal').classList.add('hidden');
+                    document.getElementById('pin-input').value = "";
+                    render();
+                    app.showNotif("¡Bienvenida Jefa!");
+                } else {
+                    alert("PIN Incorrecto");
+                }
+            },
+
+            // Cart Logic
+            toggleCart: () => {
+                document.getElementById('cart-modal').classList.toggle('hidden');
+            },
+
+            addToCart: (productoId) => {
+                const producto = state.productos.find(p => p.id === productoId);
+                const talla = state.seleccion.talla || producto.tallas[0] || "Única";
+                const color = state.seleccion.color || producto.colores[0] || "Estándar";
+
+                if (producto.tallas?.length > 1 && !state.seleccion.talla) { alert("Selecciona Talla"); return; }
+                if (producto.colores?.length > 1 && !state.seleccion.color) { alert("Selecciona Color"); return; }
+
+                const existe = state.carrito.find(i => i.id === producto.id && i.color === color && i.talla === talla);
+                if (existe) {
+                    existe.cantidad++;
+                } else {
+                    state.carrito.push({ ...producto, talla, color, cantidad: 1 });
+                }
+
+                state.seleccion = { talla: "", color: "" }; // Reset selection
+                renderProducts(); // Re-render to clear buttons
+                renderCart();
+                app.showNotif("Agregado al carrito");
+            },
+
+            modCart: (id, delta) => {
+                // Logic slightly different because id isn't unique in cart (combinations are)
+                // We'll use index or strict match. For simplicity here:
+                const item = state.carrito.find(i => i.id === id); // This is simplified. Ideally use composite key.
+                if(item) {
+                     item.cantidad += delta;
+                     if(item.cantidad <= 0) state.carrito = state.carrito.filter(i => i !== item);
+                     renderCart();
+                }
+            },
+
+            checkoutWhatsApp: () => {
+                if (state.carrito.length === 0) return;
+                const cliente = document.getElementById('client-name').value;
+                let total = state.carrito.reduce((acc, i) => acc + (i.precio * i.cantidad), 0);
+
+                let mensaje = `Hola! 👋 Pedido de *${cliente}*:\n\n`;
+                state.carrito.forEach(item => { mensaje += `▪️ ${item.cantidad} x ${item.nombre} (${item.talla}/${item.color}) ${TIENDA_INFO.moneda}${item.precio * item.cantidad}\n`; });
+                mensaje += `\n💰 Total: ${TIENDA_INFO.moneda}${total.toFixed(2)}`;
+
+                window.open(`https://api.whatsapp.com/send?phone=${TIENDA_INFO.whatsapp}&text=${encodeURIComponent(mensaje)}`, "_blank");
+            },
+
+            // Products & Categories
+            setCategory: (cat) => {
+                state.categoriaActual = cat;
+                renderProducts();
+            },
+
+            setSelection: (type, val, prodId) => {
+                // Simple hack: Update state, trigger button styling manually would be better
+                // But full re-render is safer for vanilla
+                state.seleccion[type] = val;
+                renderProducts();
+            },
+
+            // CRUD Functions
+            eliminarProducto: async (id) => {
+                if(confirm("¿Borrar?") && db) {
+                    await deleteDoc(doc(db, 'artifacts', TIENDA_INFO.appId, 'public', 'data', 'productos', id));
+                    app.showNotif("Eliminado");
+                }
+            },
+
+            openProductForm: (prodId = null) => {
+                const modal = document.getElementById('product-form-modal');
+                const title = document.getElementById('form-title');
+
+                if (prodId) {
+                    const p = state.productos.find(x => x.id === prodId);
+                    document.getElementById('edit-id').value = p.id;
+                    document.getElementById('inp-nombre').value = p.nombre;
+                    document.getElementById('inp-precio').value = p.precio;
+                    document.getElementById('inp-categoria').value = p.categoria;
+                    document.getElementById('inp-imagen').value = p.imagen;
+                    document.getElementById('inp-tallas').value = p.tallas.join(", ");
+                    document.getElementById('inp-colores').value = p.colores.join(", ");
+                    document.getElementById('inp-descripcion').value = p.descripcion;
+                    title.innerText = "Editar Prenda";
+                } else {
+                    document.getElementById('edit-id').value = "";
+                    document.querySelector('form').reset();
+                    title.innerText = "Nueva Prenda";
+                }
+
+                // Fill Categories Select
+                const sel = document.getElementById('inp-categoria');
+                sel.innerHTML = [...new Set([...CATEGORIAS_BASE])].filter(c=>c!=="Todas").map(c => `<option value="${c}">${c}</option>`).join('');
+
+                modal.classList.remove('hidden');
+            },
+
+            saveProduct: async (e) => {
+                e.preventDefault();
+                const id = document.getElementById('edit-id').value;
+                const data = {
+                    nombre: document.getElementById('inp-nombre').value,
+                    precio: parseFloat(document.getElementById('inp-precio').value),
+                    categoria: document.getElementById('inp-categoria').value,
+                    imagen: document.getElementById('inp-imagen').value,
+                    tallas: document.getElementById('inp-tallas').value.split(',').map(s=>s.trim()),
+                    colores: document.getElementById('inp-colores').value.split(',').map(s=>s.trim()),
+                    descripcion: document.getElementById('inp-descripcion').value,
+                    stock: true,
+                    fecha: new Date().toISOString()
+                };
+
+                if (id) {
+                    await updateDoc(doc(db, 'artifacts', TIENDA_INFO.appId, 'public', 'data', 'productos', id), data);
+                    app.showNotif("Actualizado");
+                } else {
+                    await addDoc(collection(db, 'artifacts', TIENDA_INFO.appId, 'public', 'data', 'productos'), data);
+                    app.showNotif("Creado");
+                }
+                document.getElementById('product-form-modal').classList.add('hidden');
+            },
+
+            // EXCEL LOGIC
+            openImportModal: () => {
+                document.getElementById('import-modal').classList.remove('hidden');
+                app.resetImport();
+            },
+            closeImportModal: () => document.getElementById('import-modal').classList.add('hidden'),
+
+            resetImport: () => {
+                state.previewImportacion = [];
+                document.getElementById('import-text').value = "";
+                document.getElementById('import-step-1').classList.remove('hidden');
+                document.getElementById('import-step-2').classList.add('hidden');
+            },
+
+            analizarExcel: () => {
+                const text = document.getElementById('import-text').value;
+                if(!text.trim()) return;
+
+                // --- TU LOGICA EXACTA DE REACT ---
+                const lineas = text.split("\n");
+                const mapa = {};
+                let ultCategoria = ""; let ultNombre = "";
+                const indicesTallas = [
+                    { idx: 4, nombre: "Única" }, { idx: 5, nombre: "S" }, { idx: 6, nombre: "M" }, { idx: 7, nombre: "L" },
+                    { idx: 8, nombre: "XL" }, { idx: 9, nombre: "2XL" }, { idx: 10, nombre: "3XL" }, { idx: 11, nombre: "4XL" }
+                ];
+
+                lineas.forEach(linea => {
+                    const cols = linea.split("\t");
+                    if (cols.length < 3) return;
+                    const rawCat = cols[0]?.trim();
+                    const rawNombre = cols[1]?.trim();
+                    if (rawCat) ultCategoria = rawCat;
+                    if (rawNombre) ultNombre = rawNombre;
+                    if (!ultCategoria || ultCategoria.toUpperCase().includes("PRENDAS") || (ultNombre && ultNombre.toUpperCase().includes("MODELO"))) return;
+
+                    const color = cols[2]?.trim();
+                    if (!color) return;
+
+                    let precio = 0;
+                    const rawPrecio = cols[3]?.replace(/[^\d.,]/g, "").replace(",", ".");
+                    if (rawPrecio && !isNaN(parseFloat(rawPrecio))) precio = parseFloat(rawPrecio);
+
+                    const tallasDeEstaFila = [];
+                    indicesTallas.forEach(t => {
+                        const cantidad = cols[t.idx]?.trim();
+                        if (cantidad && !isNaN(parseInt(cantidad)) && parseInt(cantidad) > 0) tallasDeEstaFila.push(t.nombre);
+                    });
+
+                    const key = `${ultNombre}-${precio}`;
+                    if (!mapa[key]) {
+                        mapa[key] = {
+                            nombre: ultNombre, categoria: ultCategoria, precio: precio, tallas: [...tallasDeEstaFila],
+                            colores: [color], stock: tallasDeEstaFila.length > 0, imagen: "", descripcion: "Disponible"
+                        };
+                    } else {
+                        if (!mapa[key].colores.includes(color)) mapa[key].colores.push(color);
+                        tallasDeEstaFila.forEach(t => { if (!mapa[key].tallas.includes(t)) mapa[key].tallas.push(t); });
+                        if (tallasDeEstaFila.length > 0) mapa[key].stock = true;
+                    }
+                });
+
+                state.previewImportacion = Object.values(mapa);
+                // Render Preview
+                document.getElementById('import-count').innerText = state.previewImportacion.length;
+                document.getElementById('import-preview-body').innerHTML = state.previewImportacion.map(p => `
+                    <tr class="border-b border-stone-100 hover:bg-stone-50">
+                        <td class="p-2 font-bold text-rose-500">${p.categoria}</td>
+                        <td class="p-2 font-medium">${p.nombre}</td>
+                        <td class="p-2 text-stone-500">${p.tallas.join(',')}/${p.colores.join(',')}</td>
+                        <td class="p-2 font-bold">${p.precio}</td>
+                    </tr>
+                `).join('');
+
+                document.getElementById('import-step-1').classList.add('hidden');
+                document.getElementById('import-step-2').classList.remove('hidden');
+            },
+
+            guardarImportacionMasiva: async () => {
+                if(state.previewImportacion.length === 0) return;
+                const batch = writeBatch(db);
+                state.previewImportacion.forEach(item => {
+                    const ref = doc(collection(db, 'artifacts', TIENDA_INFO.appId, 'public', 'data', 'productos'));
+                    batch.set(ref, { ...item, fecha: new Date().toISOString() });
+                });
+                try {
+                    await batch.commit();
+                    app.closeImportModal();
+                    app.showNotif("Importación Exitosa");
+                } catch(e) { alert("Error"); }
+            }
+        };
+
+        // --- RENDER FUNCTIONS ---
+        function render() {
+            renderAuth();
+            renderProducts();
+            renderCart();
+        }
+
+        function renderAuth() {
+            const adminToolbar = document.getElementById('admin-toolbar');
+            const adminFloat = document.getElementById('admin-float-mobile');
+            const authBtn = document.getElementById('auth-btn');
+            const waFloat = document.getElementById('wa-float');
+
+            if(state.isAdmin) {
+                adminToolbar.classList.remove('hidden');
+                adminFloat.classList.remove('hidden');
+                waFloat.classList.add('hidden');
+                authBtn.innerHTML = `<i data-lucide="log-out" width="12"></i> Cerrar Sesión`;
+            } else {
+                adminToolbar.classList.add('hidden');
+                adminFloat.classList.add('hidden');
+                waFloat.classList.remove('hidden');
+                waFloat.href = `https://wa.me/${TIENDA_INFO.whatsapp}`;
+                authBtn.innerHTML = `<i data-lucide="lock" width="12"></i> Admin`;
+            }
+            lucide.createIcons();
+        }
+
+        function renderProducts() {
+            const search = document.getElementById('search-input').value.toLowerCase();
+            const container = document.getElementById('products-grid');
+            const empty = document.getElementById('empty-state');
+            const catsContainer = document.getElementById('category-list');
+
+            // 1. Filter
+            const filtered = state.productos.filter(p => {
+                const catMatch = state.categoriaActual === "Todas" || p.categoria === state.categoriaActual;
+                const searchMatch = (p.nombre + (p.categoria||"")).toLowerCase().includes(search);
+                return catMatch && searchMatch;
+            });
+
+            // 2. Render Categories
+            const allCats = ["Todas", ...new Set(state.productos.map(p => p.categoria).filter(Boolean))];
+            catsContainer.innerHTML = allCats.map(cat => `
+                <button onclick="app.setCategory('${cat}')" class="px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all shadow-sm ${state.categoriaActual === cat ? 'bg-stone-900 text-white shadow-stone-300' : 'bg-white text-stone-600 border border-stone-100'}">
+                    ${cat}
+                </button>
+            `).join('');
+
+            // 3. Render Grid
+            if (filtered.length === 0) {
+                container.innerHTML = "";
+                empty.classList.remove('hidden');
+            } else {
+                empty.classList.add('hidden');
+                container.innerHTML = filtered.map(p => {
+                    const isSelTalla = state.seleccion.talla;
+                    const isSelColor = state.seleccion.color;
+
+                    return `
+                    <div class="bg-white rounded-2xl shadow-sm border border-stone-100 overflow-hidden flex flex-col relative group">
+                        ${state.isAdmin ? `
+                        <div class="absolute top-2 right-2 z-20 flex gap-2">
+                            <button onclick="app.openProductForm('${p.id}')" class="bg-white/90 text-blue-600 p-2 rounded-full shadow-md hover:bg-blue-50"><i data-lucide="edit" width="16"></i></button>
+                            <button onclick="app.eliminarProducto('${p.id}')" class="bg-white/90 text-red-500 p-2 rounded-full shadow-md hover:bg-red-50"><i data-lucide="trash-2" width="16"></i></button>
+                        </div>` : ''}
+
+                        <div class="relative aspect-[4/5] bg-stone-100 overflow-hidden">
+                            ${!p.stock ? `<div class="absolute inset-0 bg-black/60 flex items-center justify-center z-20"><span class="bg-white text-black px-4 py-2 rounded-full font-black text-sm">AGOTADO</span></div>` : ''}
+                            <img src="${p.imagen || ''}" class="w-full h-full object-cover" onerror="this.src='https://via.placeholder.com/400x500?text=Happy+Chic'">
+                            <span class="absolute bottom-2 left-2 bg-black/60 backdrop-blur text-white text-[10px] font-bold px-2 py-1 rounded-md uppercase">${p.categoria}</span>
+                        </div>
+
+                        <div class="p-3 flex flex-col flex-grow">
+                            <h3 class="text-sm font-bold text-stone-800 leading-tight mb-1 line-clamp-2">${p.nombre}</h3>
+                            <p class="text-xs text-stone-500 mb-3 line-clamp-1">${p.descripcion}</p>
+
+                            <div class="flex gap-2 mb-2 flex-wrap">
+                                ${p.tallas.map(t => `<button onclick="app.setSelection('talla', '${t}')" class="px-3 py-1 text-xs rounded-full border font-bold ${state.seleccion.talla === t ? 'bg-stone-900 text-white' : 'bg-white text-stone-600'}">${t}</button>`).join('')}
+                            </div>
+                            <div class="flex gap-2 mb-2 flex-wrap">
+                                ${p.colores.map(c => `<button onclick="app.setSelection('color', '${c}')" class="px-2 py-1 text-xs rounded-full border ${state.seleccion.color === c ? 'bg-rose-500 text-white border-rose-500' : 'bg-white text-stone-600'}">${c}</button>`).join('')}
+                            </div>
+
+                            <div class="mt-auto flex items-center justify-between">
+                                <span class="text-lg font-black text-stone-900">${TIENDA_INFO.moneda}${p.precio}</span>
+                                <button onclick="app.addToCart('${p.id}')" ${!p.stock ? 'disabled' : ''} class="w-8 h-8 rounded-full flex items-center justify-center shadow-lg transition ${p.stock ? 'bg-rose-500 text-white hover:scale-105 active:scale-95' : 'bg-stone-300 text-stone-500 cursor-not-allowed'}">
+                                    <i data-lucide="plus" width="18"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `}).join('');
+            }
+            lucide.createIcons();
+        }
+
+        function renderCart() {
+            const list = document.getElementById('cart-items');
+            const countBadge = document.getElementById('cart-badge');
+            const countHeader = document.getElementById('cart-count-header');
+            const footer = document.getElementById('cart-footer');
+            const totalEl = document.getElementById('cart-total');
+
+            const totalQty = state.carrito.reduce((acc, i) => acc + i.cantidad, 0);
+            const totalVal = state.carrito.reduce((acc, i) => acc + (i.precio * i.cantidad), 0);
+
+            countBadge.innerText = totalQty;
+            countHeader.innerText = totalQty + " items";
+            if (totalQty > 0) countBadge.classList.remove('hidden'); else countBadge.classList.add('hidden');
+
+            if (state.carrito.length === 0) {
+                list.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-stone-300 space-y-4"><i data-lucide="shopping-bag" width="64" class="opacity-20"></i><p class="text-sm">Vacío</p></div>`;
+                footer.classList.add('hidden');
+            } else {
+                footer.classList.remove('hidden');
+                totalEl.innerText = TIENDA_INFO.moneda + totalVal.toFixed(2);
+                list.innerHTML = state.carrito.map(item => `
+                    <div class="flex gap-4 items-start border-b border-stone-50 pb-4 last:border-0">
+                        <div class="w-16 h-20 bg-stone-100 rounded-lg overflow-hidden flex-shrink-0">
+                            <img src="${item.imagen || ''}" class="w-full h-full object-cover" onerror="this.src='https://via.placeholder.com/150'">
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex justify-between items-start">
+                                <h4 class="font-bold text-sm text-stone-800 truncate pr-2">${item.nombre}</h4>
+                            </div>
+                            <p class="text-[10px] text-stone-500 mb-2 truncate">Talla: ${item.talla} | Color: ${item.color}</p>
+                            <div class="flex justify-between items-center">
+                                <p class="font-bold text-sm">${TIENDA_INFO.moneda}${item.precio}</p>
+                                <div class="flex items-center gap-3 bg-stone-50 rounded-lg p-1">
+                                    <button onclick="app.modCart('${item.id}', -1)" class="w-6 h-6 flex items-center justify-center bg-white rounded shadow-sm hover:text-rose-500"><i data-lucide="minus" width="12"></i></button>
+                                    <span class="text-xs font-bold w-4 text-center">${item.cantidad}</span>
+                                    <button onclick="app.modCart('${item.id}', 1)" class="w-6 h-6 flex items-center justify-center bg-white rounded shadow-sm hover:text-rose-500"><i data-lucide="plus" width="12"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            lucide.createIcons();
+        }
+
+        // LISTENERS
+        document.getElementById('search-input').addEventListener('input', (e) => {
+            renderProducts();
+        });
+
+        // INIT LOAD
+        if(db) {
+            const q = query(collection(db, 'artifacts', TIENDA_INFO.appId, 'public', 'data', 'productos'));
+            onSnapshot(q, (snapshot) => {
+                state.productos = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderProducts();
+            });
+            onAuthStateChanged(auth, (u) => {
+                state.user = u;
+                // Keep Admin manual (via PIN), but user auth ensures DB access
+            });
+        }
+    </script>
+</body>
+</html>

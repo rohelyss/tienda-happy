@@ -35,7 +35,7 @@ const TIENDA_INFO = {
   whatsapp: "584120000000", // ⚠️ CAMBIAR POR TU NÚMERO
   moneda: "$",
   pinAdmin: "1234",
-  instagram: "@happychic" 
+  instagram: "@happychic"
 };
 
 const CATEGORIAS_BASE = ["Todas", "TOPS", "CONJUNTOS", "MANGAS", "BRAGAS", "VARIOS"];
@@ -52,13 +52,13 @@ export default function App() {
   const [carritoAbierto, setCarritoAbierto] = useState(false);
   const [cliente, setCliente] = useState({ nombre: "", notas: "" });
   const [notificacion, setNotificacion] = useState(null);
-  
+
   // Auth & Admin
   const [user, setUser] = useState(null);
-  const [isAdmin, setIsAdmin] = useState(false); 
+  const [isAdmin, setIsAdmin] = useState(false);
   const [mostrarLogin, setMostrarLogin] = useState(false);
   const [passInput, setPassInput] = useState("");
-  
+
   // Importación / Edición
   const [mostrarForm, setMostrarForm] = useState(false);
   const [mostrarImportar, setMostrarImportar] = useState(false);
@@ -97,7 +97,7 @@ export default function App() {
     if (!textoImportacion.trim()) return;
     const lineas = textoImportacion.split("\n");
     const mapa = {};
-    
+
     // Variables para recordar el valor anterior (para celdas combinadas/vacías)
     let ultCategoria = "";
     let ultNombre = "";
@@ -122,7 +122,7 @@ export default function App() {
       // 1. Lógica de "Memoria" para celdas combinadas
       const rawCat = cols[0]?.trim();
       const rawNombre = cols[1]?.trim();
-      
+
       // Si hay dato, actualizamos la memoria. Si no, usamos la anterior.
       if (rawCat) ultCategoria = rawCat;
       if (rawNombre) ultNombre = rawNombre;
@@ -154,7 +154,7 @@ export default function App() {
       // 4. Agrupación (Merge)
       // Agrupamos por Nombre y Precio. Si ya existe, le sumamos los colores y tallas nuevos.
       const key = `${ultNombre}-${precio}`;
-      
+
       if (!mapa[key]) {
         mapa[key] = {
           nombre: ultNombre,
@@ -190,7 +190,7 @@ export default function App() {
     const batch = writeBatch(db);
     previewImportacion.forEach(item => {
         const ref = doc(collection(db, 'artifacts', appId, 'public', 'data', 'productos'));
-        batch.set(ref, { ...item, fecha: new Date().toISOString() });        
+        batch.set(ref, { ...item, fecha: new Date().toISOString() });
     });
     try { await batch.commit(); setMostrarImportar(false); setPreviewImportacion([]); setTextoImportacion(""); mostrarNotificacion("¡Importado!"); } catch (e) { alert("Error"); }
   };
@@ -240,16 +240,16 @@ export default function App() {
   const agregarAlCarrito = (producto) => {
     const requiereTalla = producto.tallas?.length > 0 && producto.tallas[0] !== "Única";
     const requiereColor = producto.colores?.length > 0;
-    
+
     // Si la selección global está vacía, intentamos usar defaults
     const tallaFinal = seleccion.talla || (producto.tallas?.[0]) || "Única";
     const colorFinal = seleccion.color || (producto.colores?.[0]) || "Estándar";
 
-    if (requiereTalla && !seleccion.talla && producto.tallas.length > 1) { 
-        alert("Por favor selecciona una talla"); return; 
+    if (requiereTalla && !seleccion.talla && producto.tallas.length > 1) {
+        alert("Por favor selecciona una talla"); return;
     }
-    if (requiereColor && !seleccion.color && producto.colores.length > 1) { 
-        alert("Por favor selecciona un color"); return; 
+    if (requiereColor && !seleccion.color && producto.colores.length > 1) {
+        alert("Por favor selecciona un color"); return;
     }
 
     setCarrito(prev => {
@@ -267,11 +267,11 @@ export default function App() {
 
   const total = carrito.reduce((sum, item) => sum + (item.precio * item.cantidad), 0);
   const mostrarNotificacion = (msg) => { setNotificacion(msg); setTimeout(() => setNotificacion(null), 3000); };
-  
+
   const finalizarCompraWhatsApp = () => {
     if (carrito.length === 0) return;
     let mensaje = `Hola! 👋 Pedido de *${cliente.nombre}*:\n\n`;
-    carrito.forEach(item => { mensaje += `▪️ ${item.cantidad} x ${item.nombre} (${item.talla}/${item.color}) $${item.precio * item.cantidad}\n`; });    
+    carrito.forEach(item => { mensaje += `▪️ ${item.cantidad} x ${item.nombre} (${item.talla}/${item.color}) $${item.precio * item.cantidad}\n`; });
     mensaje += `\n💰 Total: ${TIENDA_INFO.moneda}${total.toFixed(2)}`;
     window.open(`https://api.whatsapp.com/send?phone=${TIENDA_INFO.whatsapp}&text=${encodeURIComponent(mensaje)}`, "_blank");
   }
@@ -280,14 +280,14 @@ export default function App() {
   return (
     <div className="min-h-screen bg-stone-50 font-sans text-stone-800 pb-24">
       {notificacion && (<div className="fixed top-20 left-1/2 transform -translate-x-1/2 z-[70] bg-stone-800 text-white px-6 py-3 rounded-full shadow-xl flex items-center gap-2 animate-bounce"><CheckCircle size={18} className="text-green-400" /> {notificacion}</div>)}
-      
+
       {/* NAVBAR */}
       <nav className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200 shadow-sm"><div className="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center"><div className="flex items-center gap-2"><div className="w-10 h-10 bg-rose-500 rounded-full flex items-center justify-center text-white shadow-lg shadow-rose-200"><Shirt size={20} /></div><div className="flex flex-col"><h1 className="text-xl font-black leading-none text-stone-900 tracking-tight">Happy Chic</h1><span className="text-[10px] text-stone-500 font-medium tracking-widest">TIENDA ONLINE</span></div></div><div className="flex items-center gap-3">{isAdmin && (<div className="hidden sm:flex gap-2"><button onClick={() => setMostrarImportar(true)} className="bg-green-600 text-white p-2 rounded-full flex items-center gap-2 px-3 text-xs font-bold shadow hover:bg-green-700"><FileSpreadsheet size={14} /> Importar</button><button onClick={() => { setModoEdicion(false); setMostrarForm(true); }} className="bg-stone-900 text-white p-2 rounded-full flex items-center gap-2 px-3 text-xs font-bold shadow hover:bg-stone-700"><Plus size={14} /> Nuevo</button></div>)}<button onClick={() => setCarritoAbierto(true)} className="relative p-2.5 bg-stone-100 hover:bg-stone-200 rounded-full transition-colors"><ShoppingBag size={22} className="text-stone-700" />{carrito.length > 0 && <span className="absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-bold w-5 h-5 flex items-center justify-center rounded-full border-2 border-white shadow-sm">{carrito.reduce((acc, i) => acc + i.cantidad, 0)}</span>}</button></div></div></nav>
-      
+
       {/* MAIN CONTENT */}
       <main className="max-w-6xl mx-auto px-4 py-6">
         <div className="sticky top-[68px] z-30 bg-stone-50/95 backdrop-blur py-2 mb-6 -mx-4 px-4 border-b border-stone-100 md:static md:bg-transparent md:border-0"><div className="relative mb-4"><Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-stone-400" size={18} /><input type="text" placeholder="¿Qué buscas hoy?" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="w-full pl-12 pr-4 py-3 rounded-2xl border-0 shadow-sm ring-1 ring-stone-200 focus:ring-2 focus:ring-rose-500 bg-white text-base" /></div><div className="flex overflow-x-auto pb-2 gap-2 no-scrollbar">{categoriasDinamicas.map(cat => (<button key={cat} onClick={() => setCategoriaActual(cat)} className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all shadow-sm ${categoriaActual === cat ? 'bg-stone-900 text-white shadow-stone-300' : 'bg-white text-stone-600 border border-stone-100'}`}>{cat}</button>))}</div></div>
-        
+
         {/* GRID PRODUCTOS */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
           {filtrarProductos().length === 0 && (<div className="col-span-full text-center py-20 text-stone-400"><Shirt size={64} className="mx-auto mb-4 opacity-20" /><p>No encontramos prendas con esa búsqueda.</p>{isAdmin && <button onClick={() => setMostrarImportar(true)} className="mt-4 text-rose-500 font-bold underline">Importar Inventario</button>}</div>)}
